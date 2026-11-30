@@ -15,8 +15,17 @@ export interface AulaInfo {
   until: number | null;
   active: boolean; // si può entrare con la password: configurata e senza fine, oppure con fine futura
   online: number; // persone collegate adesso (aula e stanze)
+  collegati: Collegato[]; // chi sono, trainer per primi
   stanze: number; // stanze di lavoro create
   updatedAt: number; // ultima modifica sul disco, ms epoch
+}
+
+/** Una persona collegata adesso: se è in più schede della stessa stanza conta una volta sola. */
+export interface Collegato {
+  name: string;
+  email: string | null; // dichiarata o nota al collegamento (gli allievi che entrano con nome e cognome non l'hanno)
+  ruolo: "trainer" | "allievo";
+  stanza: string | null; // null = aula principale, altrimenti "Stanza 3"
 }
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; status: number; motivo: string };
@@ -38,7 +47,19 @@ export function listAule(dataDir: string, now = Date.now()): AulaInfo[] {
     const dir = path.join(base, name);
     if (readParent(dir)) continue;
     const access = readAccess(dir);
-    const ids = [name, ...readCourse(dir).rounds.flatMap((r) => r.rooms.map((x) => x.id))];
+    const course = readCourse(dir);
+    const ids = [name, ...course.rounds.flatMap((r) => r.rooms.map((x) => x.id))];
+    const stanzaOf = new Map(course.rounds.flatMap((r) => r.rooms.map((x) => [x.id, `Stanza ${x.n}`] as const)));
+    const collegati: Collegato[] = [];
+    for (const id of ids) {
+      const seen = new Set<string>();
+      for (const p of loadedRoom(id)?.peers ?? []) {
+        if (seen.has(p.key)) continue;
+        seen.add(p.key);
+        collegati.push({ name: p.name, email: p.email ?? null, ruolo: p.role === "editor" ? "trainer" : "allievo", stanza: id === name ? null : (stanzaOf.get(id) ?? "Stanza") });
+      }
+    }
+    collegati.sort((a, b) => Number(a.ruolo === "allievo") - Number(b.ruolo === "allievo") || a.name.localeCompare(b.name));
     let updatedAt = 0;
     for (const f of ["scene.json", "access.json", "course.json"]) {
       try {
@@ -55,7 +76,8 @@ export function listAule(dataDir: string, now = Date.now()): AulaInfo[] {
       until: access?.until ?? null,
       active: isActive(access, now),
       online: ids.reduce((n, id) => n + (loadedRoom(id)?.peers.size ?? 0), 0),
-      stanze: readCourse(dir).rounds.reduce((n, r) => n + r.rooms.length, 0),
+      collegati,
+      stanze: course.rounds.reduce((n, r) => n + r.rooms.length, 0),
       updatedAt,
     });
   }

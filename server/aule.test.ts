@@ -105,3 +105,23 @@ test("elimina l'aula con le sue stanze, anche se qualcuno è collegato, e non to
   assert.equal((await call("DELETE", "/auth/aule?room=corso-c-t1-s1")).status, 404, "una stanza non si elimina da sola");
   assert.equal((await call("DELETE", "/auth/aule?room=..")).status, 404);
 });
+
+test("l'elenco dice chi è collegato: trainer per primi, email se nota, una sola riga per persona anche con due schede", async () => {
+  const room = "corso-presenze";
+  await call("POST", "/auth/aule", { name: room, password: "dicembre-2026" });
+  const open = async (role: "participant" | "editor", name: string, uid: string, email?: string) => {
+    const t = signToken({ room, name, uid, ...(email ? { email } : {}), role, exp: Date.now() + 3600e3 }, SECRET);
+    const ws = new WebSocket(`${srv.url.replace("http", "ws")}/connect/${room}?t=${t}`);
+    await new Promise((r, j) => (ws.once("open", r), ws.once("error", j)));
+    return ws;
+  };
+  const sockets = [await open("participant", "Zeno Bianchi", "u-zeno"), await open("participant", "Zeno Bianchi", "u-zeno"), await open("participant", "Anna Neri", "u-anna"), await open("editor", "Paola Trainer", "u-paola", "paola@cubeng.it")];
+  await new Promise((r) => setTimeout(r, 300));
+  const a = (await list()).find((x: any) => x.name === room);
+  assert.deepEqual(
+    a.collegati.map((c: any) => [c.name, c.email, c.ruolo, c.stanza]),
+    [["Paola Trainer", "paola@cubeng.it", "trainer", null], ["Anna Neri", null, "allievo", null], ["Zeno Bianchi", null, "allievo", null]]
+  );
+  assert.equal(a.online, 4, "online conta i collegamenti, collegati le persone");
+  for (const s of sockets) s.close();
+});
