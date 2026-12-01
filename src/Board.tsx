@@ -1,5 +1,6 @@
 import { CaptureUpdateAction, convertToExcalidrawElements, Excalidraw, reconcileElements, restoreElements } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
+import { chunkBySize, exportFileName, exportJSON, prepareImport } from "./archive";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TimerState } from "../server/timer.ts";
 import type { BoardSession } from "./session";
@@ -102,12 +103,13 @@ export function Board({ session, onExpired, onLogout, onGoto, onBackToAula }: Bo
     const changed = a.getSceneElementsIncludingDeleted().filter((e: any) => sentVersion.current.get(e.id) !== `${e.version}:${e.versionNonce}`);
     if (changed.length) {
       for (const e of changed) sentVersion.current.set(e.id, `${e.version}:${e.versionNonce}`);
-      send({ t: "els", els: changed });
+      // a blocchi: un messaggio solo ha limiti di peso e di numero (un import grande li supererebbe)
+      for (const part of chunkBySize(changed, 3_000_000, 400)) send({ t: "els", els: part });
     }
     const files = Object.values(a.getFiles() as Record<string, any>).filter((f: any) => !sentFiles.current.has(f.id));
     if (files.length) {
       for (const f of files as any[]) sentFiles.current.add(f.id);
-      send({ t: "files", files });
+      for (const part of chunkBySize(files, 8_000_000, 20)) send({ t: "files", files: part });
     }
   }, [readonly]);
 
@@ -184,6 +186,43 @@ export function Board({ session, onExpired, onLogout, onGoto, onBackToAula }: Bo
         label: { text: "Scrivi qui…", fontSize: 20, strokeColor: "#1e1e1e", textAlign: "center", verticalAlign: "middle" },
       },
     ]);
+  };
+
+  /** Scarica la board com'è adesso in un file .excalidraw (oggetti e immagini; non voti, timer e stanze). */
+  const saveBoard = () => {
+    const a = apiRef.current;
+    if (!a) return;
+    const blob = new Blob([exportJSON(a.getSceneElements(), a.getFiles())], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = exportFileName(session.room);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  /** Aggiunge al foglio il contenuto di un file .excalidraw (di questa board o di un'altra): non cancella niente, tutto va al centro della vista. */
+  const importBoard = async (file: File | undefined) => {
+    const a = apiRef.current;
+    if (!file || !a) return;
+    const r = prepareImport(await file.text(), viewCenter());
+    if ("error" in r) return void window.alert(`Non riesco a importare "${file.name}": ${r.error}`);
+    if (!r.elements.length) return void window.alert("Il file non contiene oggetti da importare.");
+    const sc = r.scartati;
+    const skipped = sc.tipo + sc.immagini + sc.imageMissing;
+    const note = skipped ? `
+
+Non verranno importati ${skipped} elementi non supportati (contenuti incorporati, SVG o immagini oltre 10 MB).` : "";
+    if (!window.confirm(`Aggiungere a questa board ${r.elements.length} oggetti${r.files.length ? ` e ${r.files.length} immagini` : ""} da "${file.name}"? Li vedranno subito tutti.${note}`)) return;
+    a.addFiles(r.files);
+    const restored = restoreElements(r.elements as any, null) as any[];
+    a.updateScene({
+      elements: [...a.getSceneElementsIncludingDeleted(), ...restored],
+      appState: { selectedElementIds: Object.fromEntries(restored.map((e) => [e.id, true])) },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
   };
 
   /** Inserisce un template al centro della vista (in un frame col suo nome). */
@@ -469,6 +508,26 @@ export function Board({ session, onExpired, onLogout, onGoto, onBackToAula }: Bo
                 }}
               />
             </label>
+            {session.role === "editor" && (
+              <>
+                <span className="pal-sep" />
+                <button className="pal-frame" title="Scarica questa board in un file .excalidraw (oggetti e immagini)" onClick={saveBoard}>
+                  <span aria-hidden>⭳</span> Salva
+                </button>
+                <label className="pal-frame pal-photo" title="Aggiungi a questa board il contenuto di un file .excalidraw salvato">
+                  <span aria-hidden>⭱</span> Importa
+                  <input
+                    type="file"
+                    accept=".excalidraw,application/json"
+                    hidden
+                    onChange={(e) => {
+                      void importBoard(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </>
+            )}
           </div>
         )}
       </div>

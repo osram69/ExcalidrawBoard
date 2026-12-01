@@ -172,6 +172,19 @@ Serve un Raspberry Pi 4 o 5 con sistema a 64 bit e Docker (se ci gira già un'al
 **Aggiornare:** `git pull && docker compose up -d --build`. **Backup:** copia la cartella `data/`. **Fermare:** `docker compose down` (i dati restano in `data/`).
 Il compose limita la board a 768 MB e 2 processori per non togliere risorse ad altri servizi (Home Assistant, Jellyfin…). L'orologio del Raspberry deve essere sincronizzato (NTP, attivo di default su Raspberry Pi OS).
 
+## Salvare e reimportare una board (trainer)
+
+Nella barra in basso, solo per il trainer (`editor`), ci sono due pulsanti:
+
+- **Salva** scarica la board com'è in un file `<aula>-<data>.excalidraw` (formato standard di Excalidraw: si apre anche su excalidraw.com).
+  Contiene gli oggetti e le immagini usate; non contiene voti, timer, stanze né i proprietari degli oggetti.
+- **Importa** aggiunge a *questa* board il contenuto di un file `.excalidraw` (salvato da qui o da excalidraw.com). Non cancella niente:
+  gli oggetti arrivano al centro della vista, con identificativi nuovi (le copie non si confondono con gli originali), restano selezionati
+  e risultano del trainer che importa. Prima chiede conferma, perché li vedono subito tutti.
+
+Limiti: massimo 5000 oggetti e 40 MB per file; vengono scartati contenuti incorporati (`embeddable`/`iframe`), immagini SVG o oltre 10 MB e i link
+ipertestuali, e il file riporta quanti. Per spostare una lavagna tra aule: Salva in una, Importa nell'altra. Il backup completo del server resta la copia della cartella `data/`.
+
 ## Limiti rispetto a tldraw
 
 - Stile "a mano libera" di Excalidraw (le forme della libreria e i template usano linee nette).
