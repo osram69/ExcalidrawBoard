@@ -389,7 +389,9 @@ Non verranno importati ${skipped} elementi non supportati (contenuti incorporati
           <b>
             Cube<span>Academy</span> Board
           </b>
-          <span className="board-room">{session.room}</span>
+          <span className="board-room" title="Aula in cui sei collegato">
+            AULA: <b>{where?.aula ?? session.room}</b>
+          </span>
         </div>
         <div className="board-burger-wrap">
           <span
@@ -413,9 +415,9 @@ Non verranno importati ${skipped} elementi non supportati (contenuti incorporati
           <VotePanel votes={votes} myVotes={myVotes} isEditor={session.role === "editor"} canVote={!readonly} send={send} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} />
         </div>
         <div id="board-menu" className={`board-meta${menu ? " open" : ""}`}>
-          <span className={`chip ${status === "online" ? "chip-ok" : status === "offline" ? "chip-bad" : "chip-wait"}`}>
-            {status === "online" ? "in linea" : status === "offline" ? "offline" : "connessione…"}
-          </span>
+          {status !== "online" && ( // "in linea" non si scrive: basta il pallino verde; si avvisa solo se manca la connessione
+            <span className={`chip ${status === "offline" ? "chip-bad" : "chip-wait"}`}>{status === "offline" ? "offline" : "connessione…"}</span>
+          )}
           <span className="chip">{readonly ? "sola lettura" : participant ? "modifica i propri oggetti" : "può modificare tutto"}</span>
           <span className="board-user">{session.name}</span>
           {where && <span className="chip chip-room">{where.n !== null ? `Stanza ${where.n}` : "Aula"}</span>}
@@ -444,7 +446,7 @@ Non verranno importati ${skipped} elementi non supportati (contenuti incorporati
           langCode="it-IT"
           viewModeEnabled={readonly}
           isCollaborating
-          UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false } }}
+          UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false } }}
           onChange={(els: readonly any[], appState: any) => {
             if (participant) {
               // un partecipante non seleziona oggetti altrui (non può spostarli né cancellarli)

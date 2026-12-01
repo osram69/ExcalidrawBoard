@@ -7,7 +7,7 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, -apple-syst
 .board-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .board-brand b { font-size: 15px; }
 .board-brand b span { color: var(--ember); }
-.board-room { font-size: 13px; color: rgba(255, 255, 255, 0.6); border-left: 1px solid rgba(255, 255, 255, 0.2); padding-left: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-room { font-size: 14px; color: #fff; letter-spacing: 0.02em; border-left: 1px solid rgba(255, 255, 255, 0.2); padding-left: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .board-user { display: inline-flex; align-items: center; gap: 6px; }
 .board-user::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--flame)); }
@@ -35,11 +35,11 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, -apple-syst
 
 /* timer e votazione stanno nella barra scura in alto, così non coprono mai gli strumenti di disegno di Excalidraw */
 .board-gadgets { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; min-width: 0; }
-.board-timer { display: flex; align-items: center; gap: 10px; padding: 3px 10px; background: #fff; color: var(--ink); border-radius: 10px; font-size: 13px; }
-.timer-clock { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 66px; text-align: center; }
+.board-timer { display: flex; align-items: center; gap: 6px; padding: 2px 8px; background: #fff; color: var(--ink); border-radius: 10px; font-size: 13px; }
+.timer-clock { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 58px; text-align: center; }
 .timer-tag { font-size: 12px; color: #666; }
-.timer-controls { display: flex; gap: 6px; }
-.board-timer button { border: 1px solid #ddd; background: #fff; border-radius: 7px; padding: 3px 9px; font: inherit; font-size: 13px; cursor: pointer; }
+.timer-controls { display: flex; gap: 4px; }
+.board-timer button { border: 1px solid #ddd; background: #fff; border-radius: 7px; padding: 3px 7px; font: inherit; font-size: 13px; cursor: pointer; }
 .board-timer button:hover { border-color: var(--flame); color: var(--flame); }
 .board-timer .timer-mute { border: none; padding: 2px 4px; }
 .board-timer.ended .timer-clock { color: var(--flame); }
@@ -134,3 +134,5 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, -apple-syst
 .login-trainer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid #eee; font-size: 13px; color: #666; }
 .login-trainer button { padding: 7px 12px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
 .login-trainer button:hover { border-color: var(--flame); color: var(--flame); }
+
+.board-room b { font-weight: 700; }

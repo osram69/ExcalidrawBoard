@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TimerState } from "../server/timer.ts";
 import { formatClock, remainingMs } from "./timerMath";
 
-const PRESETS = [5, 10, 15, 30]; // minuti
+const PRESETS = [5, 10, 15]; // minuti
 
 interface Props {
   state: TimerState;
@@ -71,14 +71,14 @@ export function TimerPill({ state, offsetMs, canControl, send }: Props) {
           {state.status === "idle" || ended ? (
             PRESETS.map((m) => (
               <button key={m} onClick={() => send({ t: "timer", action: "start", seconds: m * 60 })} title={`Avvia ${m} minuti`}>
-                {m} min
+                {m}′
               </button>
             ))
           ) : (
             <>
               {state.status === "running" && <button onClick={() => send({ t: "timer", action: "pause" })}>Pausa</button>}
               {state.status === "paused" && <button onClick={() => send({ t: "timer", action: "resume" })}>Riprendi</button>}
-              <button onClick={() => send({ t: "timer", action: "extend", seconds: 60 })}>+1 min</button>
+              <button onClick={() => send({ t: "timer", action: "extend", seconds: 60 })} title="Aggiungi un minuto">+1′</button>
             </>
           )}
           {state.status !== "idle" && <button onClick={() => send({ t: "timer", action: "reset" })}>Azzera</button>}
