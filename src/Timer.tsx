@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TimerState } from "../server/timer.ts";
 import { formatClock, remainingMs } from "./timerMath";
 
-const PRESETS = [5, 10, 15]; // minuti
+const PRESETS = [5, 10, 15, 20, 30]; // minuti
 
 interface Props {
   state: TimerState;
