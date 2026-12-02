@@ -37,6 +37,9 @@ interface BoardProps {
   onBackToAula: (aula: string) => void; // la stanza è chiusa: si torna all'aula
 }
 
+/** Votazione con i puntini: disattivata per ora (pannello, puntini sulle note e comandi). Per riattivarla basta mettere `true`. */
+const VOTING_ENABLED = false;
+
 export function Board({ session, onExpired, onLogout, onGoto, onBackToAula }: BoardProps) {
   const apiRef = useRef<any>(null);
   const [api, setApi] = useState<any>(null);
@@ -54,7 +57,7 @@ export function Board({ session, onExpired, onLogout, onGoto, onBackToAula }: Bo
   const [panel, setPanel] = useState<null | "stanze" | "invita">(null);
   const viewRaf = useRef<number | null>(null);
   const viewKey = useRef("");
-  const votesActive = votes.open || Object.keys(votes.totals).length > 0;
+  const votesActive = VOTING_ENABLED && (votes.open || Object.keys(votes.totals).length > 0);
   const votesActiveRef = useRef(false);
   votesActiveRef.current = votesActive;
   const wsRef = useRef<WebSocket | null>(null);
@@ -412,7 +415,7 @@ Non verranno importati ${skipped} elementi non supportati (contenuti incorporati
         </div>
         <div className="board-gadgets">
           <TimerPill state={timer.state} offsetMs={timer.offsetMs} canControl={session.role === "editor"} send={send} />
-          <VotePanel votes={votes} myVotes={myVotes} isEditor={session.role === "editor"} canVote={!readonly} send={send} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} />
+          {VOTING_ENABLED && <VotePanel votes={votes} myVotes={myVotes} isEditor={session.role === "editor"} canVote={!readonly} send={send} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} />}
         </div>
         <div id="board-menu" className={`board-meta${menu ? " open" : ""}`}>
           {status !== "online" && ( // "in linea" non si scrive: basta il pallino verde; si avvisa solo se manca la connessione
