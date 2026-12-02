@@ -1,4 +1,4 @@
-import { CaptureUpdateAction, convertToExcalidrawElements, Excalidraw, reconcileElements, restoreElements } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, convertToExcalidrawElements, Excalidraw, MainMenu, reconcileElements, restoreElements } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { chunkBySize, exportFileName, exportJSON, prepareImport } from "./archive";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -467,7 +467,18 @@ Non verranno importati ${skipped} elementi non supportati (contenuti incorporati
             lastPtr.current = now;
             send({ t: "ptr", x: p.pointer.x, y: p.pointer.y, tool: p.pointer.tool, button: p.button, sel: Object.keys(apiRef.current?.getAppState().selectedElementIds || {}) });
           }}
-        />
+        >
+          {/* menu a tre linee senza i collegamenti a Excalidraw (Excalidraw+, GitHub, Discord, X) */}
+          <MainMenu>
+            <MainMenu.DefaultItems.SaveAsImage />
+            <MainMenu.DefaultItems.CommandPalette />
+            <MainMenu.DefaultItems.SearchMenu />
+            <MainMenu.DefaultItems.ClearCanvas />
+            <MainMenu.Separator />
+            <MainMenu.DefaultItems.ToggleTheme />
+            <MainMenu.DefaultItems.ChangeCanvasBackground />
+          </MainMenu>
+        </Excalidraw>
         {panel === "stanze" && (
           <Rooms presence={presence} aula={where?.aula ?? session.room} here={session.room} error={roomsErr} send={send} clearError={() => setRoomsErr(null)} onClose={() => setPanel(null)} />
         )}
