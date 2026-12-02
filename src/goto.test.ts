@@ -44,14 +44,14 @@ test("closedAula: l'aula a cui tornare solo se il server dice 'stanza chiusa' co
 
 const presence: PresenceInfo = {
   rooms: {},
-  current: { round: 2, rooms: [{ n: 1, id: "a-r2-s1", members: [] }, { n: 2, id: "a-r2-s2", members: [] }] },
-  history: [{ round: 1, rooms: [{ n: 1, id: "a-r1-s1", members: [] }] }],
+  current: { round: 2, createdAt: 2, rooms: [{ n: 1, id: "a-r2-s1", members: [] }, { n: 2, id: "a-r2-s2", members: [] }] },
+  history: [{ round: 1, createdAt: 1, rooms: [{ n: 1, id: "a-r1-s1", members: [] }] }],
 };
 
 test("placeLabel: aula, stanza del turno aperto, stanza di un turno passato, board sconosciuta", () => {
   assert.equal(placeLabel("a", "a", presence), "Aula");
   assert.equal(placeLabel("a-r2-s2", "a", presence), "Stanza 2");
-  assert.equal(placeLabel("a-r1-s1", "a", presence), "Stanza 1 (turno 1)");
+  assert.equal(placeLabel("a-r1-s1", "a", presence), "Stanza 1 (Turno 1)");
   assert.equal(placeLabel("boh", "a", presence), "boh");
   assert.equal(placeLabel("a", "a", null), "Aula");
 });

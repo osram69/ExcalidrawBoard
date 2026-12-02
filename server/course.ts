@@ -24,6 +24,8 @@ export interface PresencePerson {
 }
 export interface PresenceRound {
   round: number;
+  createdAt: number;
+  name?: string;
   rooms: { n: number; id: string; members: Member[] }[];
 }
 export interface Presence {
@@ -98,7 +100,7 @@ export class Course {
     for (const r of this.loaded()) {
       rooms[r.id] = [...r.peers].filter((p) => p.role === "editor" || latest.get(p.key) === p).map((p) => ({ key: p.key, name: p.name, role: p.role }));
     }
-    const view = (r: Round): PresenceRound => ({ round: r.round, rooms: r.rooms.map((x) => ({ n: x.n, id: x.id, members: x.members })) });
+    const view = (r: Round): PresenceRound => ({ round: r.round, createdAt: r.createdAt, ...(r.name ? { name: r.name } : {}), rooms: r.rooms.map((x) => ({ n: x.n, id: x.id, members: x.members })) });
     const open = this.data.rounds.find((r) => r.open);
     return { rooms, current: open ? view(open) : null, history: this.data.rounds.filter((r) => !r.open).map(view).reverse() };
   }

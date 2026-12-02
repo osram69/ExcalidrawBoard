@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { MAX_ROOMS, MIN_ROOMS, randomAssign } from "../server/assign.ts";
-import { placeLabel, type PresenceInfo } from "./roomsLogic";
+import { formatWhen, placeLabel, roundLabel, type PresenceInfo } from "./roomsLogic";
 
 interface Props {
   presence: PresenceInfo | null;
@@ -17,6 +17,7 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
   const [count, setCount] = useState(3);
   const [assign, setAssign] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false); // creazione in corso: evita il doppio clic
+  const [roundName, setRoundName] = useState(""); // nome facoltativo del nuovo turno
   const inAula = here === aula;
 
   const people = useMemo(() => {
@@ -32,9 +33,13 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
 
   const nRooms = Math.min(MAX_ROOMS, Math.max(MIN_ROOMS, count));
   const chosen = Object.fromEntries(Object.entries(assign).filter(([k, n]) => n >= 1 && n <= nRooms && inAulaStudents.some((p) => p.key === k)));
+  const rename = (r: { round: number; name?: string }) => {
+    const next = window.prompt("Nome del turno (vuoto per tornare a \"Turno " + r.round + "\")", r.name ?? "");
+    if (next !== null) send({ t: "rooms-rename", round: r.round, name: next });
+  };
   const create = () => {
     setBusy(true);
-    send({ t: "rooms-create", rooms: nRooms, assign: chosen });
+    send({ t: "rooms-create", rooms: nRooms, assign: chosen, name: roundName.trim() });
     window.setTimeout(() => setBusy(false), 8000); // se non arriva né l'esito né un errore, si può riprovare
   };
 
@@ -69,6 +74,10 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
         <section>
           <h3>Crea stanze</h3>
           <label className="side-row">
+            Nome del turno (facoltativo)
+            <input type="text" maxLength={60} placeholder="es. Esercizio UML" value={roundName} onChange={(e) => setRoundName(e.target.value)} />
+          </label>
+          <label className="side-row">
             Numero di stanze
             <input type="number" min={MIN_ROOMS} max={MAX_ROOMS} value={count} onChange={(e) => setCount(Math.round(Number(e.target.value) || MIN_ROOMS))} />
           </label>
@@ -102,7 +111,10 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
 
       {current && (
         <section>
-          <h3>Stanze in corso (turno {current.round})</h3>
+          <h3>Stanze in corso: {roundLabel(current)}</h3>
+          <p className="side-note">
+            {formatWhen(current.createdAt)} <button className="side-btn" onClick={() => rename(current)}>Rinomina</button>
+          </p>
           {current.rooms.map((r) => (
             <div key={r.id} className="side-room">
               <div className="side-room-head">
@@ -160,7 +172,10 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
           <h3>Turni precedenti</h3>
           {presence.history.map((h) => (
             <div key={h.round} className="side-room">
-              <b>Turno {h.round}</b>
+              <b>{roundLabel(h)}</b>
+              <p className="side-note">
+                {formatWhen(h.createdAt)} <button className="side-btn" onClick={() => rename(h)}>Rinomina</button>
+              </p>
               <div className="side-actions">
                 {h.rooms.map((r) => (
                   <button key={r.id} className="side-btn" onClick={() => send({ t: "rooms-visit", room: r.id })} title={r.members.map((m) => m.name).join(", ") || "nessuno"}>

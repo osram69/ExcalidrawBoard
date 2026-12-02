@@ -1,12 +1,13 @@
 // Azioni sulle stanze dal vivo, richieste dal trainer: crea, sposta, visita, chiudi. Ogni azione controlla il ruolo sul server.
-//   rooms-create { rooms, assign: { <chiave>: <n> } }   dall'aula
+//   rooms-create { rooms, assign: { <chiave>: <n> }, name? }   dall'aula (name: nome facoltativo del turno)
+//   rooms-rename { round, name }                        cambia (o toglie, se vuoto) il nome di un turno
 //   rooms-move   { key, n }                             sposta un partecipante nel turno aperto
 //   rooms-visit  { room }                               il trainer apre l'aula o una stanza (anche di turni chiusi)
 //   rooms-close                                         chiude il turno aperto: tutti tornano in aula
 import fs from "node:fs";
 import { MAX_AULA, roomId, validateAssign } from "./assign.ts";
 import { gotoToken, type Course } from "./course.ts";
-import { assignedRoom, openRound, writeParent, type CourseData, type RoomInfo } from "./course-data.ts";
+import { assignedRoom, cleanRoundName, openRound, writeParent, type CourseData, type RoomInfo } from "./course-data.ts";
 import { getRoom, loadedRoom, roomDir, type Peer, type Room } from "./rooms.ts";
 
 const COPY_CHUNK = 1000; // elementi per volta nella copia (il server ne accetta al massimo 5000 per messaggio)
@@ -40,6 +41,7 @@ export function handleRoomsMessage(r: Room, peer: Peer, msg: Record<string, unkn
     else if (msg.t === "rooms-move") moveMember(course, peer, msg);
     else if (msg.t === "rooms-visit") visit(course, peer, msg);
     else if (msg.t === "rooms-close") closeRooms(course, peer);
+    else if (msg.t === "rooms-rename") renameRound(course, peer, msg);
   } catch (e) {
     failed(course, peer, e);
   }
@@ -87,7 +89,8 @@ async function createRooms(r: Room, course: Course, peer: Peer, msg: Record<stri
       const members = [...v.assign].filter(([, x]) => x === n).map(([key]) => ({ key, name: aulaPeers.find((p) => p.key === key)!.name }));
       rooms.push({ n, id, members });
     }
-    course.commit({ round, rounds: [...course.data.rounds, { round, open: true, createdAt: Date.now(), rooms }] });
+    const name = cleanRoundName(msg.name);
+    course.commit({ round, rounds: [...course.data.rounds, { round, open: true, createdAt: Date.now(), ...(name ? { name } : {}), rooms }] });
     console.log(`Stanze create: aula ${course.aula}, turno ${round}, ${v.rooms} stanze, ${v.assign.size} persone assegnate`);
     for (const p of aulaPeers) {
       const n = v.assign.get(p.key);
@@ -120,6 +123,16 @@ function moveMember(course: Course, peer: Peer, msg: Record<string, unknown>): v
   };
   course.commit(next);
   for (const p of people) goto(course, p, target.id);
+  course.pushPresence();
+}
+
+/** Cambia il nome di un turno (aperto o chiuso); un nome vuoto lo toglie e torna "Turno <n>". */
+function renameRound(course: Course, peer: Peer, msg: Record<string, unknown>): void {
+  const target = course.data.rounds.find((rd) => rd.round === msg.round);
+  if (!target) return error(peer, "Turno non valido.");
+  const name = cleanRoundName(msg.name);
+  const { name: _old, ...rest } = target;
+  course.commit({ round: course.data.round, rounds: course.data.rounds.map((rd) => (rd === target ? { ...rest, ...(name ? { name } : {}) } : rd)) });
   course.pushPresence();
 }
 

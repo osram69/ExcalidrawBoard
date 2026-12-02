@@ -16,7 +16,16 @@ export interface Round {
   round: number;
   open: boolean;
   createdAt: number;
+  name?: string; // nome scelto dal trainer (facoltativo): se manca si dice "Turno <n>"
   rooms: RoomInfo[];
+}
+
+export const MAX_ROUND_NAME = 60;
+/** Nome del turno ripulito: spazi e a capo ridotti a uno, al massimo 60 caratteri; `undefined` se non è un testo o resta vuoto. */
+export function cleanRoundName(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const s = v.replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim().slice(0, MAX_ROUND_NAME).trim();
+  return s || undefined;
 }
 export interface CourseData {
   round: number;
@@ -34,7 +43,7 @@ function validRoom(r: any): r is RoomInfo {
   return !!r && int(r.n) && r.n >= 1 && typeof r.id === "string" && Array.isArray(r.members) && r.members.every(validMember);
 }
 function validRound(r: any): r is Round {
-  return !!r && int(r.round) && typeof r.open === "boolean" && typeof r.createdAt === "number" && Array.isArray(r.rooms) && r.rooms.every(validRoom);
+  return !!r && int(r.round) && typeof r.open === "boolean" && typeof r.createdAt === "number" && (r.name === undefined || typeof r.name === "string") && Array.isArray(r.rooms) && r.rooms.every(validRoom);
 }
 
 const empty = (): CourseData => ({ round: 0, rounds: [] });
