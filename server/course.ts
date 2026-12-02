@@ -100,7 +100,7 @@ export class Course {
     }
     const view = (r: Round): PresenceRound => ({ round: r.round, rooms: r.rooms.map((x) => ({ n: x.n, id: x.id, members: x.members })) });
     const open = this.data.rounds.find((r) => r.open);
-    return { rooms, current: open ? view(open) : null, history: this.data.rounds.filter((r) => !r.open).map(view) };
+    return { rooms, current: open ? view(open) : null, history: this.data.rounds.filter((r) => !r.open).map(view).reverse() };
   }
 
   /** Manda l'elenco dei collegati ai trainer di tutte le board del corso (gli allievi non lo ricevono). */
