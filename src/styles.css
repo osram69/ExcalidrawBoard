@@ -123,6 +123,9 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, -apple-syst
 .side-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .side-btn { padding: 6px 12px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
 .side-btn:hover:not(:disabled) { border-color: var(--flame); color: var(--flame); }
+.side-tipbox { display: inline-flex; }
+.side-tip { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 2px; min-width: 120px; max-width: 220px; padding: 8px 10px; transform: translateY(-100%); background: #131117; color: #fff; border-radius: 8px; font-size: 13px; line-height: 1.3; box-shadow: 0 4px 16px rgba(19, 17, 23, 0.35); pointer-events: none; }
+.side-tip b { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #ffb4a6; }
 .side-btn:disabled { opacity: 0.5; cursor: default; }
 .side-btn.primary { background: var(--flame); border-color: var(--flame); color: #fff; }
 .side-btn.primary:hover:not(:disabled) { background: var(--ember); color: #fff; }

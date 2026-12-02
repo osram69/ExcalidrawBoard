@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { MAX_ROOMS, MIN_ROOMS, randomAssign } from "../server/assign.ts";
 import { formatWhen, placeLabel, roundLabel, type PresenceInfo } from "./roomsLogic";
 
@@ -178,9 +178,11 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
               </p>
               <div className="side-actions">
                 {h.rooms.map((r) => (
-                  <button key={r.id} className="side-btn" onClick={() => send({ t: "rooms-visit", room: r.id })} title={r.members.map((m) => m.name).join(", ") || "nessuno"}>
-                    Apri stanza {r.n}
-                  </button>
+                  <MembersTip key={r.id} members={r.members}>
+                    <button className="side-btn" onClick={() => send({ t: "rooms-visit", room: r.id })}>
+                      Apri stanza {r.n}
+                    </button>
+                  </MembersTip>
                 ))}
               </div>
             </div>
@@ -188,6 +190,29 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
         </section>
       )}
     </aside>
+  );
+}
+
+/** Mostra, passando sopra (o con la tastiera), chi stava in quella stanza. Posizione fissa: il pannello scorre e non deve tagliarlo. */
+function MembersTip({ members, children }: { members: { key: string; name: string }[]; children: ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const show = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - 228)), top: r.top - 8 });
+  };
+  return (
+    <span ref={box} className="side-tipbox" onMouseEnter={show} onMouseLeave={() => setAt(null)} onFocus={show} onBlur={() => setAt(null)}>
+      {children}
+      {at && (
+        <span role="tooltip" className="side-tip" style={{ left: at.left, top: at.top }}>
+          <b>{members.length ? "Hanno lavorato qui" : "Nessuno in questa stanza"}</b>
+          {members.map((m) => (
+            <span key={m.key}>{m.name}</span>
+          ))}
+        </span>
+      )}
+    </span>
   );
 }
 
