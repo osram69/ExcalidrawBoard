@@ -29,6 +29,7 @@ export interface Peer {
   key: string; // identità per la proprietà degli oggetti: id utente del token, altrimenti il nome
   exp: number; // scadenza del token con cui è entrato: serve a emettere i token di spostamento senza allungarla
   email?: string;
+  since?: number; // ordine di collegamento (cresce): tra due collegamenti della stessa persona vale l'ultimo
 }
 
 const ID = /^[\w-]{1,100}$/;

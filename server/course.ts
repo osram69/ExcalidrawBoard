@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { signToken, type Role } from "./auth.ts";
 import { courseStatus, readCourse, readParent, writeCourse, type CourseData, type Member, type Round } from "./course-data.ts";
-import { loadedRoom, roomDir, type Room } from "./rooms.ts";
+import { loadedRoom, roomDir, type Peer, type Room } from "./rooms.ts";
 import { RoomTimer } from "./timer.ts";
 
 const UID = /^[\w.@-]{1,64}$/;
@@ -86,8 +86,18 @@ export class Course {
 
   /** Chi c'è in ogni board e il turno aperto. Solo chiave, nome e ruolo: mai la mail. */
   presence(): Presence {
+    // un allievo con più collegamenti (il vecchio non si è ancora chiuso: rete caduta, standby) compare solo dove è entrato per ultimo
+    const latest = new Map<string, Peer>();
+    for (const r of this.loaded()) {
+      for (const p of r.peers) {
+        const cur = latest.get(p.key);
+        if (p.role !== "editor" && (!cur || (p.since ?? 0) > (cur.since ?? 0))) latest.set(p.key, p);
+      }
+    }
     const rooms: Record<string, PresencePerson[]> = {};
-    for (const r of this.loaded()) rooms[r.id] = [...r.peers].map((p) => ({ key: p.key, name: p.name, role: p.role }));
+    for (const r of this.loaded()) {
+      rooms[r.id] = [...r.peers].filter((p) => p.role === "editor" || latest.get(p.key) === p).map((p) => ({ key: p.key, name: p.name, role: p.role }));
+    }
     const view = (r: Round): PresenceRound => ({ round: r.round, rooms: r.rooms.map((x) => ({ n: x.n, id: x.id, members: x.members })) });
     const open = this.data.rounds.find((r) => r.open);
     return { rooms, current: open ? view(open) : null, history: this.data.rounds.filter((r) => !r.open).map(view) };

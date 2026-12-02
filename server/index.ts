@@ -108,6 +108,21 @@ const COLORS = ["#e8321e", "#ff6a45", "#177a4b", "#a9760a", "#5e1220", "#2563eb"
 const colorFor = (s: string) => COLORS[[...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
+let connectionCount = 0;
+
+// Controllo periodico: chi non risponde al ping (rete caduta, computer in standby) viene chiuso, altrimenti resterebbe a lungo "collegato" (anche in aula)
+const alive = new WeakMap<object, boolean>();
+const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS) > 0 ? Number(process.env.HEARTBEAT_MS) : 20_000;
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (alive.get(ws) === false) {
+      ws.terminate();
+      continue;
+    }
+    alive.set(ws, false);
+    ws.ping();
+  }
+}, HEARTBEAT_MS).unref();
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url || "/", "http://x");
   const m = /^\/connect\/([^/]+)$/.exec(url.pathname);
@@ -125,7 +140,9 @@ server.on("upgrade", (req, socket, head) => {
     const r = getRoom(DATA_DIR, room);
     r.course = course; // le board di un corso condividono il timer e la presenza
     r.timer = course.timer;
-    const peer: Peer = { id: crypto.randomUUID(), ws, name: t.name, role: t.role, color: colorFor(key), key, exp: t.exp, email: t.email };
+    const peer: Peer = { id: crypto.randomUUID(), ws, name: t.name, role: t.role, color: colorFor(key), key, exp: t.exp, email: t.email, since: ++connectionCount };
+    alive.set(ws, true);
+    ws.on("pong", () => alive.set(ws, true));
     const info = (p: Peer) => ({ id: p.id, name: p.name, color: p.color, role: p.role, key: p.key });
     ws.send(JSON.stringify({ t: "init", me: info(peer), els: [...r.els.values()], peers: [...r.peers].map(info), ...featureSnapshot(r, peer) }));
     for (const f of r.files.values()) ws.send(JSON.stringify({ t: "files", files: [f] }));
