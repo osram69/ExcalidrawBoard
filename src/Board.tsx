@@ -191,6 +191,23 @@ export function Board({ session, onExpired, onLogout, onGoto, onBackToAula }: Bo
     ]);
   };
 
+  /** Blocca gli oggetti selezionati (e il testo al loro interno): non si selezionano né si spostano più, così non intercettano i clic sugli oggetti sotto. Si sbloccano dal menu del foglio ("Sblocca tutto") o col tasto destro. */
+  const lockSelected = () => {
+    const a = apiRef.current;
+    if (!a) return;
+    const sel = a.getAppState().selectedElementIds as Record<string, boolean>;
+    const all = a.getSceneElementsIncludingDeleted() as any[];
+    const ids = new Set(Object.keys(sel).filter((id) => sel[id]));
+    for (const e of all) if (ids.has(e.id)) for (const b of e.boundElements ?? []) if (b.type === "text") ids.add(b.id);
+    if (!ids.size) return void window.alert("Seleziona prima gli oggetti da bloccare (per esempio un grafo incollato).");
+    const now = Date.now();
+    a.updateScene({
+      elements: all.map((e) => (ids.has(e.id) && !e.locked ? { ...e, locked: true, version: e.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: now } : e)),
+      appState: { selectedElementIds: {} },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
   /** Scarica la board com'è adesso in un file .excalidraw (oggetti e immagini; non voti, timer e stanze). */
   const saveBoard = () => {
     const a = apiRef.current;
@@ -527,6 +544,9 @@ Non verranno importati ${skipped} elementi non supportati (contenuti incorporati
             {session.role === "editor" && (
               <>
                 <span className="pal-sep" />
+                <button className="pal-frame" title="Blocca gli oggetti selezionati: non si selezionano più e non coprono ciò che sta sotto (per sbloccare: tasto destro, oppure «Sblocca tutto» dal menu del foglio)" onClick={lockSelected}>
+                  <span aria-hidden>🔒</span> Blocca
+                </button>
                 <button className="pal-frame" title="Scarica questa board in un file .excalidraw (oggetti e immagini)" onClick={saveBoard}>
                   <span aria-hidden>⭳</span> Salva
                 </button>

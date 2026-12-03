@@ -172,6 +172,10 @@ Serve un Raspberry Pi 4 o 5 con sistema a 64 bit e Docker (se ci gira già un'al
 **Aggiornare:** `git pull && docker compose up -d --build`. **Backup:** copia la cartella `data/`. **Fermare:** `docker compose down` (i dati restano in `data/`).
 Il compose limita la board a 768 MB e 2 processori per non togliere risorse ad altri servizi (Home Assistant, Jellyfin…). L'orologio del Raspberry deve essere sincronizzato (NTP, attivo di default su Raspberry Pi OS).
 
+## Bloccare oggetti che coprono quelli degli allievi (trainer)
+
+Un allievo non può selezionare gli oggetti degli altri: se un grafo incollato (per esempio da Mermaid) copre le sue note, il suo clic prende il grafo e non riesce più a toccare le proprie. Seleziona i grafi e premi **🔒 Blocca** nella barra in basso (solo trainer): gli oggetti bloccati non si selezionano e non intercettano più i clic. Il pulsante blocca anche il testo dentro gli oggetti selezionati. Per sbloccare: tasto destro sull'oggetto → "Sblocca", oppure "Sblocca tutto" dal menu del foglio. Non si blocca nulla in automatico.
+
 ## Salvare e reimportare una board (trainer)
 
 Nella barra in basso, solo per il trainer (`editor`), ci sono due pulsanti:
