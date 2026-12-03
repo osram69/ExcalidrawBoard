@@ -37,6 +37,10 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
     const next = window.prompt("Nome del turno (vuoto per tornare a \"Turno " + r.round + "\")", r.name ?? "");
     if (next !== null) send({ t: "rooms-rename", round: r.round, name: next });
   };
+  const remove = (r: { round: number; name?: string; rooms: unknown[] }) => {
+    const n = r.rooms.length;
+    if (window.confirm(`Eliminare definitivamente «${roundLabel(r)}» con le sue ${n} ${n === 1 ? "stanza" : "stanze"} e tutto ciò che c'è disegnato?\n\nNon si può annullare. Se vuoi conservarlo, prima aprilo e usa "Salva".`)) send({ t: "rooms-delete", round: r.round });
+  };
   const create = () => {
     setBusy(true);
     send({ t: "rooms-create", rooms: nRooms, assign: chosen, name: roundName.trim() });
@@ -174,7 +178,8 @@ export function Rooms({ presence, aula, here, error, send, clearError, onClose }
             <div key={h.round} className="side-room">
               <b>{roundLabel(h)}</b>
               <p className="side-note">
-                {formatWhen(h.createdAt)} <button className="side-btn" onClick={() => rename(h)}>Rinomina</button>
+                {formatWhen(h.createdAt)} <button className="side-btn" onClick={() => rename(h)}>Rinomina</button>{" "}
+                <button className="side-btn" onClick={() => remove(h)}>Elimina</button>
               </p>
               <div className="side-actions">
                 {h.rooms.map((r) => (

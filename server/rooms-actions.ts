@@ -1,14 +1,16 @@
 // Azioni sulle stanze dal vivo, richieste dal trainer: crea, sposta, visita, chiudi. Ogni azione controlla il ruolo sul server.
 //   rooms-create { rooms, assign: { <chiave>: <n> }, name? }   dall'aula (name: nome facoltativo del turno)
 //   rooms-rename { round, name }                        cambia (o toglie, se vuoto) il nome di un turno
+//   rooms-delete { round }                              elimina un turno chiuso con le sue stanze (irreversibile)
 //   rooms-move   { key, n }                             sposta un partecipante nel turno aperto
 //   rooms-visit  { room }                               il trainer apre l'aula o una stanza (anche di turni chiusi)
 //   rooms-close                                         chiude il turno aperto: tutti tornano in aula
 import fs from "node:fs";
+import path from "node:path";
 import { MAX_AULA, roomId, validateAssign } from "./assign.ts";
 import { gotoToken, type Course } from "./course.ts";
-import { assignedRoom, cleanRoundName, openRound, writeParent, type CourseData, type RoomInfo } from "./course-data.ts";
-import { getRoom, loadedRoom, roomDir, type Peer, type Room } from "./rooms.ts";
+import { assignedRoom, cleanRoundName, openRound, readParent, writeParent, type CourseData, type RoomInfo } from "./course-data.ts";
+import { dropRoom, getRoom, loadedRoom, roomDir, type Peer, type Room } from "./rooms.ts";
 
 const COPY_CHUNK = 1000; // elementi per volta nella copia (il server ne accetta al massimo 5000 per messaggio)
 const FILES_CHUNK = 20;
@@ -42,6 +44,7 @@ export function handleRoomsMessage(r: Room, peer: Peer, msg: Record<string, unkn
     else if (msg.t === "rooms-visit") visit(course, peer, msg);
     else if (msg.t === "rooms-close") closeRooms(course, peer);
     else if (msg.t === "rooms-rename") renameRound(course, peer, msg);
+    else if (msg.t === "rooms-delete") deleteRound(course, peer, msg);
   } catch (e) {
     failed(course, peer, e);
   }
@@ -133,6 +136,35 @@ function renameRound(course: Course, peer: Peer, msg: Record<string, unknown>): 
   const name = cleanRoundName(msg.name);
   const { name: _old, ...rest } = target;
   course.commit({ round: course.data.round, rounds: course.data.rounds.map((rd) => (rd === target ? { ...rest, ...(name ? { name } : {}) } : rd)) });
+  course.pushPresence();
+}
+
+/**
+ * Elimina un turno CHIUSO con le sue stanze e tutto ciò che c'è disegnato. Irreversibile. Non si elimina il turno aperto (prima si chiude)
+ * né uno con qualcuno collegato dentro (un trainer che lo sta guardando: prima torna in aula). Cancella solo cartelle che risultano figlie
+ * di questa aula (`parent.json`), mai altro.
+ */
+function deleteRound(course: Course, peer: Peer, msg: Record<string, unknown>): void {
+  const target = course.data.rounds.find((rd) => rd.round === msg.round);
+  if (!target) return error(peer, "Turno non valido.");
+  if (target.open) return error(peer, "Il turno aperto non si elimina: chiudilo prima.");
+  const inside = target.rooms.flatMap((x) => [...(loadedRoom(x.id)?.peers ?? [])]);
+  if (inside.length) return error(peer, "Qualcuno è collegato a una stanza di questo turno (anche tu, se la stai guardando): torna in aula e riprova.");
+  const base = path.join(course.dataDir, "rooms");
+  const dirs = target.rooms
+    .map((x) => roomDir(course.dataDir, x.id))
+    .filter((d) => path.dirname(d) === base && readParent(d)?.aula === course.aula); // mai fuori da data/rooms né stanze di altre aule
+  // prima lo stato del corso (se la scrittura fallisce non si è perso niente), poi le cartelle
+  course.commit({ round: course.data.round, rounds: course.data.rounds.filter((rd) => rd !== target) });
+  for (const x of target.rooms) dropRoom(x.id);
+  for (const d of dirs) {
+    try {
+      fs.rmSync(d, { recursive: true, force: true });
+    } catch (e) {
+      console.error(`Eliminazione di ${d} non riuscita:`, e);
+    }
+  }
+  console.log(`Turno eliminato: aula ${course.aula}, turno ${target.round}, ${dirs.length} stanze`);
   course.pushPresence();
 }
 

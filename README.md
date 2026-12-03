@@ -133,7 +133,7 @@ Tutti entrano nella **board del trainer (l'aula)**; poi il trainer crea le stanz
 4. **Il timer è unico per tutto il corso:** lo avvii dall'aula o da una stanza e parte per tutti (aula e stanze), con le stesse pause.
 5. **Durante il turno:** puoi **Entrare** in una stanza e tornare in aula con **← Torna in aula**, **spostare** un allievo in un'altra stanza (anche uno rimasto in aula) dal menu accanto al suo nome. Chi ricarica la pagina o rientra dal link dell'aula
    **torna nella sua stanza**. Chi entra dopo la creazione resta in aula finché non lo sposti.
-6. **Chiudi stanze:** tutti tornano in aula. **Le stanze restano salvate** (sono board vere, `<aula>-r<turno>-s<n>`, per esempio `isaqb-dic26-r1-s2`): le riapri da **Turni precedenti → Apri stanza n**, anche per mostrare il lavoro dei gruppi.
+6. **Chiudi stanze:** tutti tornano in aula. **Le stanze restano salvate** (sono board vere, `<aula>-r<turno>-s<n>`, per esempio `isaqb-dic26-r1-s2`): le riapri da **Turni precedenti → Apri stanza n**, anche per mostrare il lavoro dei gruppi. Per toglierle: **Turni precedenti → Elimina** (chiede conferma). L'eliminazione cancella le stanze del turno con tutto ciò che c'è disegnato e **non si può annullare**: per conservarlo, prima apri la stanza e usa "Salva". Non si elimina il turno aperto (prima chiudilo) né un turno con qualcuno collegato dentro (se lo stai guardando, torna in aula).
    Gli allievi non possono rientrare in una stanza di un turno chiuso. Per un nuovo giro di stanze basta crearle di nuovo: nasce il turno successivo (`-r2-`).
 
 - **Chi può farlo:** solo chi entra come trainer (`editor`); i controlli sono sul server.
